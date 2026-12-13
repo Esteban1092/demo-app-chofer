@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>App del Chofer — Camino Real Polanco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e0f12; --bg2:#14161b; --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.16);
+    --ink:#f5f2ea; --muted:#a7a29a; --faint:#6f6c66;
+    --amber:#ffb020; --amber2:#ff8a00; --amber-ink:#1a1200;
+    --green:#2fd67c; --red:#ff5a52; --blue:#5aa9ff;
+    --radius:20px;
+    --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(900px 480px at 85% -10%, rgba(255,176,32,.14), transparent 60%),
+      radial-gradient(700px 500px at -10% 30%, rgba(255,138,0,.06), transparent 55%),
+      linear-gradient(180deg,#101116 0%, var(--bg) 340px);
+    min-height:100vh;
+    padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  button{font-family:inherit; cursor:pointer; min-height:44px}
+  button:disabled{cursor:not-allowed; opacity:.42}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 16px}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky; top:0; z-index:40; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    background:rgba(14,15,18,.78); border-bottom:1px solid var(--line)}
+  .topbar-in{display:flex; align-items:center; gap:12px; padding:12px 0}
+  .hotel-mark{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--amber),var(--amber2)); color:var(--amber-ink);
+    box-shadow:0 8px 22px rgba(255,150,0,.30)}
+  .hotel-mark svg{width:24px;height:24px}
+  .hotel-name{font-weight:900; font-size:17px; letter-spacing:-.01em; line-height:1.15}
+  .hotel-sub{font-size:12px; color:var(--muted); font-weight:600}
+  .top-right{margin-left:auto; display:flex; align-items:center; gap:10px}
+  .clock{font-family:"JetBrains Mono",monospace; font-weight:700; font-size:15px; color:var(--muted)}
+  .status-pill{display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px;
+    font-size:13px; font-weight:800; border:1px solid var(--line2); background:var(--card2); white-space:nowrap}
+  .status-pill .dot{width:9px;height:9px;border-radius:50%;background:var(--green); box-shadow:0 0 0 4px rgba(47,214,124,.18)}
+  .status-pill.busy .dot{background:var(--amber); box-shadow:0 0 0 4px rgba(255,176,32,.18)}
+  .status-pill.out .dot{background:var(--red); box-shadow:0 0 0 4px rgba(255,90,82,.16)}
+  .status-pill.offer .dot{background:var(--blue); box-shadow:0 0 0 4px rgba(90,169,255,.18); animation:pulse 1s infinite}
+  @keyframes pulse{50%{transform:scale(1.35)}}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid; grid-template-columns:1fr; gap:16px; margin-top:18px}
+  @media(min-width:960px){
+    .grid{grid-template-columns:380px 1fr; align-items:start}
+    .col-main{display:grid; gap:16px}
+    .col-side{display:grid; gap:16px; position:sticky; top:82px}
+  }
+  .col-main,.col-side{display:grid; gap:16px; min-width:0}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:var(--shadow); padding:20px}
+  .card h2{margin:0 0 4px; font-size:17px; font-weight:900; letter-spacing:-.01em}
+  .card .sub{color:var(--muted); font-size:13px; font-weight:600; margin:0}
+  .sec-head{display:flex; align-items:flex-start; gap:10px; margin-bottom:14px}
+  .sec-head .grow{flex:1; min-width:0}
+
+  /* ---------- driver ---------- */
+  .driver{display:flex; gap:16px; align-items:center}
+  .avatar{width:72px;height:72px;border-radius:22px;flex:none;display:grid;place-items:center;
+    font-size:26px;font-weight:900;color:var(--amber-ink);
+    background:linear-gradient(145deg,#ffd166,var(--amber) 55%,var(--amber2));
+    box-shadow:0 12px 28px rgba(255,150,0,.28), inset 0 1px 0 rgba(255,255,255,.5)}
+  .driver-name{font-size:23px; font-weight:900; letter-spacing:-.02em; line-height:1.1}
+  .driver-car{color:var(--muted); font-weight:700; font-size:14px; margin-top:3px}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:10px}
+  .chip{display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px;
+    background:rgba(255,255,255,.06); border:1px solid var(--line); font-size:12.5px; font-weight:800}
+  .chip svg{width:14px;height:14px; color:var(--amber)}
+  .chip.plate{letter-spacing:.08em; font-weight:900}
+  .checkin{display:flex; gap:12px; align-items:center; margin-top:16px; padding:13px 14px; border-radius:15px;
+    background:rgba(47,214,124,.08); border:1px solid rgba(47,214,124,.25)}
+  .checkin svg{width:30px;height:30px;color:var(--green);flex:none}
+  .checkin b{font-size:14px}
+  .checkin span{display:block; color:var(--muted); font-size:12.5px; font-weight:600; margin-top:1px}
+  .checkin.off{background:rgba(255,90,82,.08); border-color:rgba(255,90,82,.28)}
+  .checkin.off svg{color:var(--red)}
+
+  /* ---------- positions ---------- */
+  .pos-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media(max-width:420px){.pos-grid{grid-template-columns:1fr}}
+  .pos{border:1px solid var(--line); border-radius:17px; padding:16px; background:rgba(255,255,255,.03); position:relative; overflow:hidden}
+  .pos::before{content:""; position:absolute; inset:0 0 auto 0; height:3px; background:linear-gradient(90deg,var(--amber),transparent)}
+  .pos.res::before{background:linear-gradient(90deg,var(--blue),transparent)}
+  .pos-label{display:flex; align-items:center; gap:7px; font-size:12px; font-weight:900; letter-spacing:.07em; text-transform:uppercase; color:var(--muted)}
+  .pos-label svg{width:16px;height:16px;color:var(--amber)}
+  .pos.res .pos-label svg{color:var(--blue)}
+  .pos-num{font-size:52px; font-weight:900; letter-spacing:-.03em; line-height:1.05; margin-top:6px}
+  .pos-num small{font-size:17px; color:var(--muted); font-weight:800; letter-spacing:0}
+  .pos-state{font-size:13px; font-weight:800; margin-top:2px}
+  .pos-state.ok{color:var(--green)} .pos-state.busy{color:var(--amber)} .pos-state.out{color:var(--red)} .pos-state.temp{color:var(--blue)}
+  .pos-next{font-size:12.5px; color:var(--muted); font-weight:600; margin-top:6px; line-height:1.45}
+  .pos-bar{height:6px; border-radius:99px; background:rgba(255,255,255,.08); margin-top:12px; overflow:hidden}
+  .pos-bar i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--amber2),var(--amber)); transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .pos.res .pos-bar i{background:linear-gradient(90deg,#2f7fe0,var(--blue))}
+  .pos.flash{animation:flash 1.1s ease}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(255,176,32,.0)}25%{box-shadow:0 0 0 3px rgba(255,176,32,.75)}100%{box-shadow:0 0 0 0 rgba(255,176,32,0)}}
+
+  /* ---------- simulate / actions ---------- */
+  .sim-note{font-size:12.5px; color:var(--faint); font-weight:700; margin:0 0 12px}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:9px; border-radius:15px;
+    padding:13px 18px; font-size:15px; font-weight:900; border:1px solid transparent; transition:transform .12s, filter .12s}
+  .btn:active{transform:scale(.98)}
+  .btn svg{width:19px;height:19px;flex:none}
+  .btn-amber{background:linear-gradient(145deg,var(--amber),var(--amber2)); color:var(--amber-ink); box-shadow:0 10px 26px rgba(255,150,0,.28)}
+  .btn-amber:hover:not(:disabled){filter:brightness(1.06)}
+  .btn-blue{background:linear-gradient(145deg,#6db4ff,#2f7fe0); color:#04162e; box-shadow:0 10px 26px rgba(47,127,224,.30)}
+  .btn-ghost{background:rgba(255,255,255,.05); border-color:var(--line2); color:var(--ink)}
+  .btn-ghost:hover:not(:disabled){background:rgba(255,255,255,.09)}
+  .btn-danger{background:rgba(255,90,82,.10); border-color:rgba(255,90,82,.4); color:#ff8d86}
+  .btn-green{background:linear-gradient(145deg,#3fe38c,#17b364); color:#03170b; box-shadow:0 10px 26px rgba(23,179,100,.30)}
+  .btn-block{width:100%}
+  .sim-grid{display:grid; grid-template-columns:1fr 1fr; gap:11px}
+  @media(max-width:520px){.sim-grid{grid-template-columns:1fr}}
+  .avail-grid{display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:11px}
+  .advancing{display:none; align-items:center; gap:10px; margin-top:13px; padding:12px 14px; border-radius:13px;
+    background:rgba(255,176,32,.09); border:1px solid rgba(255,176,32,.3); font-size:13.5px; font-weight:800}
+  .advancing.on{display:flex}
+  .spinner{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,176,32,.25);border-top-color:var(--amber);animation:spin .7s linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- active service ---------- */
+  .active-card{border-color:rgba(255,176,32,.45); background:linear-gradient(160deg, rgba(255,176,32,.12), rgba(255,255,255,.03) 55%)}
+  .active-top{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .live-badge{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+    background:rgba(255,176,32,.16);border:1px solid rgba(255,176,32,.45);color:var(--amber);font-size:12.5px;font-weight:900}
+  .live-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.2s infinite}
+  .elapsed{margin-left:auto; font-family:"JetBrains Mono",monospace; font-size:20px; font-weight:800}
+  .active-dest{font-size:30px; font-weight:900; letter-spacing:-.02em; margin:14px 0 2px; line-height:1.12}
+  .active-meta{color:var(--muted); font-weight:700; font-size:14px}
+  .steps{display:flex; gap:6px; margin:18px 0 6px}
+  .step{flex:1; text-align:center; font-size:11.5px; font-weight:900; color:var(--faint)}
+  .step i{display:block; height:5px; border-radius:99px; background:rgba(255,255,255,.10); margin-bottom:7px}
+  .step.done{color:var(--green)} .step.done i{background:var(--green)}
+  .step.now{color:var(--amber)} .step.now i{background:var(--amber)}
+  .pay-note{display:flex;gap:11px;align-items:center;margin:16px 0;padding:13px 14px;border-radius:14px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:14px;font-weight:700}
+  .pay-note svg{width:24px;height:24px;color:var(--amber);flex:none}
+  .pay-note b{color:var(--amber)}
+
+  /* ---------- lists ---------- */
+  .lists-grid{display:grid; grid-template-columns:1fr; gap:16px}
+  @media(min-width:700px){.lists-grid{grid-template-columns:1fr 1fr}}
+  .queue{list-style:none; margin:0; padding:0; display:grid; gap:8px}
+  .qrow{display:flex; align-items:center; gap:12px; padding:11px 13px; border-radius:14px;
+    background:rgba(255,255,255,.03); border:1px solid var(--line); transition:all .35s}
+  .qnum{width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;
+    font-family:"JetBrains Mono",monospace;font-weight:800;font-size:15px;
+    background:rgba(255,255,255,.07); color:var(--muted)}
+  .qrow.first .qnum{background:rgba(47,214,124,.16); color:var(--green)}
+  .qrow.me{background:linear-gradient(120deg, rgba(255,176,32,.17), rgba(255,176,32,.05)); border-color:rgba(255,176,32,.55)}
+  .qrow.me .qnum{background:linear-gradient(145deg,var(--amber),var(--amber2)); color:var(--amber-ink)}
+  .qrow.moving{border-color:var(--blue); background:rgba(90,169,255,.12)}
+  .qname{font-weight:800; font-size:14.5px; line-height:1.2}
+  .qcar{font-size:12px; color:var(--muted); font-weight:600}
+  .qtag{margin-left:auto; font-size:11px; font-weight:900; padding:4px 9px; border-radius:999px; white-space:nowrap;
+    background:rgba(255,255,255,.06); color:var(--muted); border:1px solid var(--line)}
+  .qtag.next{background:rgba(47,214,124,.14); color:var(--green); border-color:rgba(47,214,124,.35)}
+  .qtag.me{background:rgba(255,176,32,.18); color:var(--amber); border-color:rgba(255,176,32,.45)}
+  .qtag.busy{background:rgba(255,176,32,.14); color:var(--amber); border-color:rgba(255,176,32,.4)}
+  .q-empty{padding:16px; text-align:center; color:var(--muted); font-weight:700; font-size:13.5px;
+    border:1px dashed var(--line2); border-radius:14px}
+
+  /* ---------- history / money ---------- */
+  .money-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:11px; margin-bottom:16px}
+  .money{border:1px solid var(--line); border-radius:15px; padding:14px; background:rgba(255,255,255,.03)}
+  .money .k{font-size:11.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+  .money .v{font-size:24px; font-weight:900; letter-spacing:-.02em; margin-top:4px}
+  .money.total .v{color:var(--amber)}
+  @media(max-width:520px){.money .v{font-size:19px} .money{padding:11px}}
+  .hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .hrow{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .hicon{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;background:rgba(255,176,32,.12);color:var(--amber)}
+  .hicon svg{width:19px;height:19px}
+  .hdest{font-weight:800;font-size:14.5px;line-height:1.2}
+  .hmeta{font-size:12px;color:var(--muted);font-weight:600;margin-top:1px}
+  .hamount{margin-left:auto;text-align:right}
+  .hamount b{font-size:15.5px;color:var(--green)}
+
+  /* ---------- tariffs ---------- */
+  .tariffs{display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:9px}
+  .tariff{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;
+    padding:13px 14px;border-radius:15px;background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--ink);
+    transition:border-color .15s, background .15s}
+  .tariff:hover:not(:disabled){border-color:rgba(255,176,32,.55); background:rgba(255,176,32,.07)}
+  .tariff .tname{font-weight:800;font-size:14px;line-height:1.25}
+  .tariff .tprice{font-family:"JetBrains Mono",monospace;font-weight:800;color:var(--amber);font-size:16px}
+
+  /* ---------- offer sheet ---------- */
+  .overlay{position:fixed; inset:0; z-index:80; display:none; align-items:flex-end; justify-content:center;
+    background:rgba(5,5,8,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); padding:0}
+  .overlay.on{display:flex}
+  @media(min-width:700px){.overlay{align-items:center; padding:22px}}
+  .sheet{width:100%; max-width:560px; max-height:94dvh; overflow-y:auto;
+    background:linear-gradient(170deg,#1d1f26,#131419 60%); border:1px solid var(--line2);
+    border-radius:26px 26px 0 0; padding:24px 22px calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    box-shadow:0 -20px 70px rgba(0,0,0,.6); animation:rise .38s cubic-bezier(.2,.9,.25,1)}
+  @media(min-width:700px){.sheet{border-radius:26px}}
+  @keyframes rise{from{transform:translateY(46px);opacity:0}to{transform:none;opacity:1}}
+  .offer-head{display:flex; align-items:center; gap:14px}
+  .offer-type{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;
+    font-size:12.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+  .offer-type.normal{background:rgba(255,176,32,.16);color:var(--amber);border:1px solid rgba(255,176,32,.45)}
+  .offer-type.res{background:rgba(90,169,255,.15);color:var(--blue);border:1px solid rgba(90,169,255,.45)}
+  .offer-type svg{width:16px;height:16px}
+  .ring-wrap{margin-left:auto; position:relative; width:76px; height:76px; flex:none}
+  .ring-wrap svg{transform:rotate(-90deg)}
+  .ring-bg{stroke:rgba(255,255,255,.10)}
+  .ring-fg{stroke:var(--amber); transition:stroke .3s}
+  .ring-fg.low{stroke:var(--red)}
+  .ring-time{position:absolute; inset:0; display:grid; place-items:center;
+    font-family:"JetBrains Mono",monospace; font-weight:800; font-size:17px}
+  .ring-time.low{color:var(--red)}
+  .offer-dest{font-size:34px; font-weight:900; letter-spacing:-.025em; line-height:1.1; margin:18px 0 4px}
+  .offer-from{color:var(--muted); font-weight:700; font-size:14.5px; display:flex; align-items:center; gap:7px}
+  .offer-from svg{width:16px;height:16px;color:var(--amber);flex:none}
+  .offer-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0}
+  .ofield{border:1px solid var(--line); border-radius:14px; padding:12px 13px; background:rgba(255,255,255,.03)}
+  .ofield .k{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .ofield .k svg{width:14px;height:14px;color:var(--amber)}
+  .ofield .v{font-weight:800; font-size:15.5px; margin-top:4px; line-height:1.3}
+  .breakdown{border:1px solid var(--line); border-radius:16px; padding:16px; background:rgba(255,255,255,.03)}
+  .brow{display:flex; justify-content:space-between; gap:14px; padding:5px 0; font-size:14.5px; font-weight:700}
+  .brow span:first-child{color:var(--muted)}
+  .brow.total{align-items:center}
+  .brow.total span:first-child{color:var(--ink); font-weight:900; font-size:15px}
+  .brow.total b{font-size:27px; font-weight:900; color:var(--amber); letter-spacing:-.02em}
+  .offer-warn{display:flex;gap:10px;margin:15px 0 0;padding:12px 13px;border-radius:13px;font-size:13px;font-weight:700;line-height:1.5;
+    background:rgba(255,90,82,.08);border:1px solid rgba(255,90,82,.28);color:#ffb3ae}
+  .offer-warn svg{width:18px;height:18px;flex:none;margin-top:1px}
+  .offer-actions{display:grid; grid-template-columns:1fr 1.35fr; gap:11px; margin-top:18px}
+  .offer-actions .btn{padding:17px 14px; font-size:16.5px; border-radius:17px}
+  .demo-expire{display:block; margin:14px auto 0; background:none; border:none; color:var(--faint);
+    font-size:12.5px; font-weight:800; text-decoration:underline; text-underline-offset:3px; min-height:36px; padding:6px 12px}
+  @media(max-width:699px){
+    .sheet{padding:18px 18px calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+    .offer-dest{font-size:28px; margin:12px 0 3px}
+    .offer-grid{gap:8px; margin:13px 0}
+    .ofield{padding:9px 11px}
+    .ofield .v{font-size:14px; margin-top:2px}
+    .breakdown{padding:12px 14px}
+    .brow{padding:3px 0; font-size:14px}
+    .brow.total b{font-size:23px}
+    .offer-warn{margin-top:11px; padding:10px 12px; font-size:12.5px; line-height:1.45}
+    .offer-actions{margin-top:13px}
+    .offer-actions .btn{padding:14px 10px; font-size:15.5px}
+    .demo-expire{margin-top:8px}
+  }
+
+  /* ---------- toast ---------- */
+  .toast{position:fixed; left:50%; bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px); z-index:90; max-width:min(92vw,520px); width:max-content;
+    background:rgba(28,30,37,.96); border:1px solid var(--line2); border-radius:16px; padding:14px 17px;
+    font-size:14px; font-weight:800; line-height:1.45; box-shadow:var(--shadow);
+    opacity:0; pointer-events:none; transition:all .3s cubic-bezier(.2,.9,.3,1); text-align:center}
+  .toast.on{opacity:1; transform:translate(-50%,0)}
+  .toast b{color:var(--amber)}
+
+  /* ---------- bottom nav ---------- */
+  .bottomnav{position:fixed; left:0; right:0; bottom:0; z-index:50;
+    background:rgba(16,17,21,.88); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-top:1px solid var(--line);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))}
+  .bottomnav-in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+  .bottomnav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 8px;
+    color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:900;min-height:56px;justify-content:center}
+  .bottomnav a svg{width:21px;height:21px}
+  .bottomnav a.active{color:var(--amber)}
+  section{scroll-margin-top:84px}
+  .foot{color:var(--faint); font-size:12.5px; font-weight:600; text-align:center; padding:26px 16px 6px; line-height:1.6}
+  @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important} html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<!-- SVG sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hotel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M2 21h20"/><path d="M16 9h3a2 2 0 0 1 2 2v10"/><path d="M8 7h2M8 11h2M8 15h2M12 7h0M12 11h0"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16 6.5 9.5A2 2 0 0 1 8.5 8h7a2 2 0 0 1 2 1.5L19 16"/><path d="M3 16h18v3h-2.5"/><path d="M3 19h2.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/><path d="M9.1 19h5.8"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="13" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v11h14V10"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="15" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M3 12h11M10 7l5 5-5 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4M12 17.5h.01"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="hotel-mark"><svg><use href="#i-hotel"/></svg></div>
+    <div>
+      <div class="hotel-name">Camino Real Polanco</div>
+      <div class="hotel-sub">Punto de transporte · App del chofer</div>
+    </div>
+    <div class="top-right">
+      <span class="clock" id="clock">--:--</span>
+      <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Disponible</span></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+
+    <!-- ======= side column: driver + positions + actions ======= -->
+    <div class="col-side">
+      <section class="card" id="inicio">
+        <div class="driver">
+          <div class="avatar" aria-hidden="true">FR</div>
+          <div>
+            <div class="driver-name">Fernando Ruiz</div>
+            <div class="driver-car">Volkswagen Virtus 2022 · Azul Marino</div>
+            <div class="chips">
+              <span class="chip plate">MNO-567-E</span>
+              <span class="chip"><svg><use href="#i-car"/></svg>Sedán</span>
+            </div>
+          </div>
+        </div>
+        <div class="checkin" id="checkinBox">
+          <svg><use href="#i-qr"/></svg>
+          <div>
+            <b id="checkinTitle">Presencia registrada</b>
+            <span id="checkinSub">Check-in con QR en la tablet del coordinador · 07:42</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Tu posición en las listas">
+        <div class="sec-head">
+          <div class="grow">
+            <h2>Tu posición</h2>
+            <p class="sub">Dos listas independientes. Puedes estar en ambas a la vez.</p>
+          </div>
+        </div>
+        <div class="pos-grid">
+          <div class="pos" id="posNormal">
+            <div class="pos-label"><svg><use href="#i-car"/></svg>Servicios normales</div>
+            <div class="pos-num" id="posNormalNum">#2 <small>de 8</small></div>
+            <div class="pos-state ok" id="posNormalState">En espera</div>
+            <div class="pos-next" id="posNormalNext"></div>
+            <div class="pos-bar"><i id="posNormalBar" style="width:75%"></i></div>
+          </div>
+          <div class="pos res" id="posRes">
+            <div class="pos-label"><svg><use href="#i-cal"/></svg>Reservaciones</div>
+            <div class="pos-num" id="posResNum">#3 <small>de 7</small></div>
+            <div class="pos-state ok" id="posResState">En espera</div>
+            <div class="pos-next" id="posResNext"></div>
+            <div class="pos-bar"><i id="posResBar" style="width:57%"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- active service (hidden until accepted) -->
+      <section class="card active-card" id="activeCard" hidden aria-label="Servicio en curso">
+        <div class="active-top">
+          <span class="live-badge"><span class="dot"></span><span id="activeType">En servicio</span></span>
+          <span class="elapsed" id="elapsed">00:00</span>
+        </div>
+        <div class="active-dest" id="activeDest">—</div>
+        <div class="active-meta" id="activeMeta">—</div>
+        <div class="steps" id="steps">
+          <div class="step" data-step="0"><i></i>Aceptado</div>
+          <div class="step" data-step="1"><i></i>Pasajero a bordo</div>
+          <div class="step" data-step="2"><i></i>En destino</div>
+        </div>
+        <div class="pay-note">
+          <svg id="activePayIcon"><use href="#i-cash"/></svg>
+          <div id="activePayNote">—</div>
+        </div>
+        <button class="btn btn-amber btn-block" id="stageBtn" type="button"></button>
+        <p class="sim-note" style="margin:12px 0 0" id="activeConsequence"></p>
+      </section>
+
+      <section class="card" id="simCard" aria-label="Simular oferta entrante">
+        <div class="sec-head">
+          <div class="grow">
+            <h2>Oferta entrante</h2>
+            <p class="sub">Simula que el coordinador te asigna el siguiente servicio de la lista.</p>
+          </div>
+        </div>
+        <div class="sim-grid">
+          <button class="btn btn-amber" id="simNormal" type="button"><svg><use href="#i-bolt"/></svg>Servicio normal</button>
+          <button class="btn btn-blue" id="simRes" type="button"><svg><use href="#i-cal"/></svg>Reservación</button>
+        </div>
+        <div class="advancing" id="advancing"><span class="spinner"></span><span id="advancingText">Avanzando turnos…</span></div>
+        <div class="avail-grid" id="availGrid">
+          <button class="btn btn-ghost" id="btnOutHotel" type="button"><svg><use href="#i-out"/></svg>Fuera del hotel</button>
+          <button class="btn btn-ghost" id="btnOutShift" type="button"><svg><use href="#i-moon"/></svg>Fuera de turno</button>
+        </div>
+        <button class="btn btn-green btn-block" id="btnReturn" type="button" hidden style="margin-top:11px">
+          <svg><use href="#i-qr"/></svg><span id="btnReturnText">Registrar regreso con QR</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- ======= main column ======= -->
+    <div class="col-main">
+      <section id="listas" aria-label="Listas de espera">
+        <div class="lists-grid">
+          <div class="card">
+            <div class="sec-head">
+              <div class="grow">
+                <h2>Servicios normales</h2>
+                <p class="sub" id="normalCount">8 choferes en lista</p>
+              </div>
+              <span class="chip"><svg><use href="#i-car"/></svg>Sedán</span>
+            </div>
+            <ol class="queue" id="queueNormal"></ol>
+          </div>
+          <div class="card">
+            <div class="sec-head">
+              <div class="grow">
+                <h2>Reservaciones</h2>
+                <p class="sub" id="resCount">7 choferes en lista</p>
+              </div>
+              <span class="chip"><svg><use href="#i-cal"/></svg>Sedán</span>
+            </div>
+            <ol class="queue" id="queueRes"></ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="historial" aria-label="Historial de hoy">
+        <div class="sec-head">
+          <div class="grow">
+            <h2>Hoy</h2>
+            <p class="sub" id="todaySub">Servicios completados en Camino Real Polanco</p>
+          </div>
+          <span class="chip"><svg><use href="#i-wallet"/></svg>Montos del día</span>
+        </div>
+        <div class="money-grid">
+          <div class="money total"><div class="k">Monto acumulado</div><div class="v" id="moneyTotal">$0</div></div>
+          <div class="money"><div class="k">Servicios</div><div class="v" id="moneyCount">0</div></div>
+        </div>
+        <ul class="hist" id="history"></ul>
+      </section>
+
+      <section class="card" id="tarifas" aria-label="Tarifas sedán">
+        <div class="sec-head">
+          <div class="grow">
+            <h2>Tarifas sedán</h2>
+            <p class="sub">Camino Real Polanco · Toca un destino para simular esa oferta.</p>
+          </div>
+        </div>
+        <div class="tariffs" id="tariffs"></div>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">Tienes 3 minutos para aceptar cada oferta;<br>si rechazas o vence el tiempo, pasas al final de esa lista.</p>
+</main>
+
+<!-- ======= offer sheet ======= -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="offerDest">
+  <div class="sheet">
+    <div class="offer-head">
+      <span class="offer-type normal" id="offerType"><svg><use href="#i-bolt"/></svg><span id="offerTypeText">Servicio normal</span></span>
+      <div class="ring-wrap" aria-label="Tiempo para aceptar">
+        <svg width="76" height="76" viewBox="0 0 76 76">
+          <circle class="ring-bg" cx="38" cy="38" r="33" fill="none" stroke-width="6"/>
+          <circle class="ring-fg" id="ringFg" cx="38" cy="38" r="33" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="0"/>
+        </svg>
+        <div class="ring-time" id="ringTime">3:00</div>
+      </div>
+    </div>
+
+    <div class="offer-dest" id="offerDest">—</div>
+    <div class="offer-from"><svg><use href="#i-pin"/></svg><span id="offerFrom">Recogida: lobby principal, ahora</span></div>
+
+    <div class="offer-grid">
+      <div class="ofield">
+        <div class="k"><svg><use href="#i-user"/></svg>Pasajero</div>
+        <div class="v" id="offerPassenger">—</div>
+      </div>
+      <div class="ofield">
+        <div class="k"><svg><use href="#i-door"/></svg>Habitación</div>
+        <div class="v" id="offerRoom">—</div>
+      </div>
+      <div class="ofield">
+        <div class="k"><svg><use href="#i-clock"/></svg>Recogida</div>
+        <div class="v" id="offerPickup">—</div>
+      </div>
+      <div class="ofield">
+        <div class="k"><svg id="offerPayIcon"><use href="#i-cash"/></svg>Forma de pago</div>
+        <div class="v" id="offerPay">—</div>
+      </div>
+    </div>
+
+    <div class="breakdown">
+      <div class="brow total"><span>Tarifa sedán</span><b id="bdFare">$0.00</b></div>
+    </div>
+
+    <div class="offer-warn">
+      <svg><use href="#i-warn"/></svg>
+      <span id="offerWarn">Si rechazas o vence el tiempo, pasas al final de la lista.</span>
+    </div>
+
+    <div class="offer-actions">
+      <button class="btn btn-danger" id="btnReject" type="button"><svg><use href="#i-x"/></svg>Rechazar</button>
+      <button class="btn btn-green" id="btnAccept" type="button"><svg><use href="#i-check"/></svg>Aceptar servicio</button>
+    </div>
+    <button class="demo-expire" id="btnExpireDemo" type="button">Demo: vencer el tiempo ahora</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<nav class="bottomnav" aria-label="Secciones">
+  <div class="bottomnav-in">
+    <a href="#inicio" class="active"><svg><use href="#i-home"/></svg>Inicio</a>
+    <a href="#listas"><svg><use href="#i-list"/></svg>Listas</a>
+    <a href="#historial"><svg><use href="#i-hist"/></svg>Hoy</a>
+    <a href="#tarifas"><svg><use href="#i-wallet"/></svg>Tarifas</a>
+  </div>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var ME = "fernando";
+
+  var DRIVERS = {
+    fernando:{name:"Fernando Ruiz", car:"Volkswagen Virtus 2022"},
+    jorge:{name:"Jorge Medina", car:"Nissan Versa 2023"},
+    luis:{name:"Luis Herrera", car:"Kia Rio 2022"},
+    carlos:{name:"Carlos Pineda", car:"Chevrolet Onix 2023"},
+    miguel:{name:"Miguel Torres", car:"Hyundai Accent 2021"},
+    roberto:{name:"Roberto Salas", car:"Volkswagen Vento 2020"},
+    andres:{name:"Andrés Vega", car:"Toyota Yaris 2022"},
+    hector:{name:"Héctor Luna", car:"Nissan Versa 2021"},
+    daniel:{name:"Daniel Ríos", car:"Kia Forte 2023"},
+    oscar:{name:"Óscar Bravo", car:"Chevrolet Aveo 2022"},
+    raul:{name:"Raúl Cordero", car:"Hyundai Grand i10 Sedán 2023"}
+  };
+
+  var DESTINATIONS = [
+    {name:"Auditorio Nacional", fare:300},
+    {name:"Antara Polanco", fare:300},
+    {name:"Museo de Antropología", fare:300},
+    {name:"Zona Rosa", fare:300},
+    {name:"Palacio de Bellas Artes", fare:400},
+    {name:"Zócalo", fare:450},
+    {name:"Coyoacán", fare:500},
+    {name:"Basílica de Guadalupe", fare:500},
+    {name:"Arena CDMX", fare:550},
+    {name:"Santa Fe", fare:550},
+    {name:"Six Flags", fare:600},
+    {name:"Aeropuerto CDMX", fare:650},
+    {name:"Estadio GNP", fare:650},
+    {name:"Estadio Azteca", fare:700},
+    {name:"Xochimilco", fare:1000},
+    {name:"Teotihuacán", fare:2450}
+  ];
+
+  var PASSENGERS = [
+    {name:"Mariana Solís", room:"812"},
+    {name:"Alejandro Fuentes", room:"1204"},
+    {name:"Valeria Camacho", room:"637"},
+    {name:"Ricardo Ontiveros", room:"905"},
+    {name:"Fernanda Ibarra", room:"1502"},
+    {name:"Diego Santillán", room:"441"},
+    {name:"Paulina Rosas", room:"1108"},
+    {name:"Emilio Carranza", room:"726"}
+  ];
+
+  var PAYMENTS = [
+    {id:"efectivo", label:"Efectivo", icon:"i-cash"},
+    {id:"tarjeta", label:"Tarjeta", icon:"i-card"},
+    {id:"habitacion", label:"Cargo a habitación", icon:"i-door"}
+  ];
+
+  /* ---------- state ---------- */
+  var state = {
+    status: "disponible", // disponible | oferta | en_servicio | en_reservacion | fuera_hotel | fuera_turno
+    normal: ["jorge", ME, "luis", "carlos", "miguel", "roberto", "andres", "hector"],
+    res: ["daniel", "oscar", ME, "luis", "miguel", "andres", "carlos"],
+    offer: null,
+    active: null,
+    history: [
+      {dest:"Palacio de Bellas Artes", fare:400, pay:"Cargo a habitación", time:"11:05", type:"Reservación"},
+      {dest:"Museo de Antropología", fare:300, pay:"Tarjeta", time:"09:40", type:"Servicio normal"},
+      {dest:"Antara Polanco", fare:300, pay:"Efectivo", time:"08:15", type:"Servicio normal"}
+    ],
+    destCursor: 4, passCursor: 0, payCursor: 0,
+    advancing: false
+  };
+
+  var offerTimer = null, offerEndsAt = 0, elapsedTimer = null;
+
+  /* ---------- helpers ---------- */
+  function money(n, decimals){
+    return "$" + n.toLocaleString("es-MX",{minimumFractionDigits:decimals?2:0, maximumFractionDigits:decimals?2:0});
+  }
+  function listOf(type){ return type === "res" ? state.res : state.normal; }
+  function otherOf(type){ return type === "res" ? "normal" : "res"; }
+  function listLabel(type){ return type === "res" ? "reservaciones" : "servicios normales"; }
+  function posIn(type){ return listOf(type).indexOf(ME); } // 0-based, -1 if absent
+  function nowTime(){
+    var d = new Date();
+    return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+  function timePlus(min){
+    var d = new Date(Date.now() + min*60000);
+    return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+  var toastTimer = null;
+  function toast(html){
+    var t = $("toast");
+    t.innerHTML = html;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 4600);
+  }
+  function flash(el){
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+  }
+
+  /* ---------- rendering ---------- */
+  var STATUS = {
+    disponible:{text:"Disponible", cls:""},
+    oferta:{text:"Oferta entrante", cls:"offer"},
+    en_servicio:{text:"En servicio", cls:"busy"},
+    en_reservacion:{text:"En reservación", cls:"busy"},
+    fuera_hotel:{text:"Fuera del hotel", cls:"out"},
+    fuera_turno:{text:"Fuera de turno", cls:"out"}
+  };
+
+  function renderStatus(){
+    var s = STATUS[state.status];
+    $("statusText").textContent = s.text;
+    $("statusPill").className = "status-pill" + (s.cls ? " " + s.cls : "");
+    var out = state.status === "fuera_hotel" || state.status === "fuera_turno";
+    $("checkinBox").classList.toggle("off", out);
+    if(state.status === "fuera_hotel"){
+      $("checkinTitle").textContent = "Fuera del hotel";
+      $("checkinSub").textContent = "Saliste de ambas listas. Registra tu regreso con QR para volver a entrar.";
+    } else if(state.status === "fuera_turno"){
+      $("checkinTitle").textContent = "Fuera de turno";
+      $("checkinSub").textContent = "Turno cerrado. Inicia turno con QR en la tablet del coordinador.";
+    } else {
+      $("checkinTitle").textContent = "Presencia registrada";
+      $("checkinSub").textContent = "Check-in con QR en la tablet del coordinador · Camino Real Polanco";
+    }
+    var busy = state.status === "en_servicio" || state.status === "en_reservacion";
+    $("simNormal").disabled = state.status !== "disponible" || state.advancing;
+    $("simRes").disabled = state.status !== "disponible" || state.advancing;
+    $("btnOutHotel").disabled = busy || state.status === "oferta" || state.advancing;
+    $("btnOutShift").disabled = busy || state.status === "oferta" || state.advancing;
+    $("availGrid").style.display = out ? "none" : "";
+    $("btnReturn").hidden = !out;
+    $("btnReturnText").textContent = state.status === "fuera_turno"
+      ? "Iniciar turno con QR" : "Registrar regreso con QR";
+    document.querySelectorAll(".tariff").forEach(function(b){
+      b.disabled = state.status !== "disponible" || state.advancing;
+    });
+  }
+
+  function renderPosition(type){
+    var list = listOf(type), idx = posIn(type);
+    var numEl = $(type === "res" ? "posResNum" : "posNormalNum");
+    var stEl = $(type === "res" ? "posResState" : "posNormalState");
+    var nextEl = $(type === "res" ? "posResNext" : "posNormalNext");
+    var barEl = $(type === "res" ? "posResBar" : "posNormalBar");
+    var servingThis = state.active && state.active.type === type;
+    var servingOther = state.active && state.active.type !== type;
+
+    if(idx >= 0){
+      numEl.innerHTML = "#" + (idx+1) + " <small>de " + list.length + "</small>";
+      barEl.style.width = Math.round((list.length - idx) / list.length * 100) + "%";
+      if(servingThis){
+        stEl.textContent = type === "res" ? "En reservación ahora" : "En servicio ahora";
+        stEl.className = "pos-state busy";
+        nextEl.textContent = "Al terminar pasas al final de esta lista.";
+      } else if(idx === 0){
+        stEl.textContent = "Eres el siguiente";
+        stEl.className = "pos-state ok";
+        nextEl.textContent = "La próxima oferta de " + listLabel(type) + " llega a ti. Tienes 3 minutos para aceptar.";
+      } else {
+        stEl.textContent = "En espera";
+        stEl.className = "pos-state ok";
+        var ahead = list[idx-1];
+        nextEl.textContent = "Delante de ti: " + DRIVERS[ahead].name + ". " +
+          (idx === 1 ? "Un chofer por atender antes que tú." : idx + " choferes por atender antes que tú.");
+      }
+    } else {
+      numEl.innerHTML = "— <small>fuera de lista</small>";
+      barEl.style.width = "0%";
+      if(servingOther){
+        stEl.textContent = "Fuera temporalmente";
+        stEl.className = "pos-state temp";
+        nextEl.textContent = "Estás en " + (state.active.type === "res" ? "una reservación" : "un servicio normal") +
+          ". Al terminar reingresas al final de " + listLabel(type) + ".";
+      } else if(state.status === "fuera_hotel"){
+        stEl.textContent = "Fuera del hotel";
+        stEl.className = "pos-state out";
+        nextEl.textContent = "Registra tu regreso con QR para entrar al final de la lista.";
+      } else if(state.status === "fuera_turno"){
+        stEl.textContent = "Fuera de turno";
+        stEl.className = "pos-state out";
+        nextEl.textContent = "Inicia turno con QR para entrar al final de la lista.";
+      } else {
+        stEl.textContent = "Fuera de lista";
+        stEl.className = "pos-state out";
+        nextEl.textContent = "";
+      }
+    }
+  }
+
+  function renderQueue(type, movingId){
+    var list = listOf(type);
+    var el = $(type === "res" ? "queueRes" : "queueNormal");
+    var countEl = $(type === "res" ? "resCount" : "normalCount");
+    countEl.textContent = list.length + (list.length === 1 ? " chofer en lista" : " choferes en lista") +
+      (posIn(type) === -1 && state.active && state.active.type !== type ? " · tú estás fuera temporalmente" : "");
+    if(!list.length){
+      el.innerHTML = '<li class="q-empty">Sin choferes en esta lista.</li>';
+      return;
+    }
+    el.innerHTML = list.map(function(id, i){
+      var d = DRIVERS[id], me = id === ME;
+      var serving = me && state.active && state.active.type === type;
+      var tag = "";
+      if(serving) tag = '<span class="qtag busy">' + (type === "res" ? "En reservación" : "En servicio") + "</span>";
+      else if(me && i === 0) tag = '<span class="qtag me">Tú · Siguiente</span>';
+      else if(me) tag = '<span class="qtag me">Tú</span>';
+      else if(i === 0) tag = '<span class="qtag next">Siguiente</span>';
+      else tag = '<span class="qtag">En espera</span>';
+      return '<li class="qrow' + (me ? " me" : "") + (i === 0 ? " first" : "") +
+        (id === movingId ? " moving" : "") + '">' +
+        '<span class="qnum">' + (i+1) + "</span>" +
+        '<span><span class="qname">' + d.name + '</span><br><span class="qcar">' + d.car + " · Sedán</span></span>" +
+        tag + "</li>";
+    }).join("");
+  }
+
+  function renderHistory(){
+    var total = 0;
+    state.history.forEach(function(h){ total += h.fare; });
+    $("moneyTotal").textContent = money(total);
+    $("moneyCount").textContent = state.history.length;
+    $("history").innerHTML = state.history.map(function(h){
+      var icon = h.pay === "Tarjeta" ? "i-card" : (h.pay === "Efectivo" ? "i-cash" : "i-door");
+      return '<li class="hrow">' +
+        '<span class="hicon"><svg><use href="#' + icon + '"/></svg></span>' +
+        '<span><span class="hdest">' + h.dest + '</span><br>' +
+        '<span class="hmeta">' + h.time + " · " + h.type + " · " + h.pay + "</span></span>" +
+        '<span class="hamount"><b>' + money(h.fare) + "</b></span></li>";
+    }).join("");
+  }
+
+  function renderAll(movingType, movingId){
+    renderStatus();
+    renderPosition("normal");
+    renderPosition("res");
+    renderQueue("normal", movingType === "normal" ? movingId : null);
+    renderQueue("res", movingType === "res" ? movingId : null);
+    renderHistory();
+  }
+
+  /* ---------- tariffs ---------- */
+  $("tariffs").innerHTML = DESTINATIONS.map(function(d, i){
+    return '<button class="tariff" type="button" data-dest="' + i + '">' +
+      '<span class="tname">' + d.name + "</span>" +
+      '<span class="tprice">' + money(d.fare) + "</span></button>";
+  }).join("");
+  document.querySelectorAll(".tariff").forEach(function(b){
+    b.addEventListener("click", function(){
+      simulateOffer("normal", DESTINATIONS[Number(b.dataset.dest)]);
+    });
+  });
+
+  /* ---------- offer flow ---------- */
+  function nextDestination(forced){
+    if(forced) return forced;
+    // rotate through destinations in a shuffled-feeling order
+    var order = [10,4,12,6,0,14,8,2,15,5,9,1,11,7,13,3];
+    var d = DESTINATIONS[order[state.destCursor % order.length]];
+    state.destCursor++;
+    return d;
+  }
+
+  function simulateOffer(type, forcedDest){
+    if(state.status !== "disponible" || state.advancing) return;
+    var list = listOf(type);
+    if(posIn(type) === -1){
+      toast("No estás en la lista de <b>" + listLabel(type) + "</b>.");
+      return;
+    }
+    advanceQueue(type, function(){ openOffer(type, forcedDest); });
+  }
+
+  // Drivers ahead of Fernando take their service and rotate to the end,
+  // until Fernando is next and the offer reaches him.
+  function advanceQueue(type, done){
+    var list = listOf(type);
+    if(posIn(type) === 0){ done(); return; }
+    state.advancing = true;
+    $("advancing").classList.add("on");
+    renderAll();
+    (function step(){
+      if(posIn(type) === 0){
+        state.advancing = false;
+        $("advancing").classList.remove("on");
+        renderAll();
+        done();
+        return;
+      }
+      var driverId = list[0];
+      $("advancingText").textContent = DRIVERS[driverId].name +
+        " tomó su " + (type === "res" ? "reservación" : "servicio") + " y pasó al final de la lista…";
+      renderAll(type, driverId);
+      setTimeout(function(){
+        list.splice(list.indexOf(driverId), 1);
+        list.push(driverId);
+        renderAll();
+        flash($(type === "res" ? "posRes" : "posNormal"));
+        setTimeout(step, 420);
+      }, 620);
+    })();
+  }
+
+  function openOffer(type, forcedDest){
+    var dest = nextDestination(forcedDest);
+    var passenger = PASSENGERS[state.passCursor % PASSENGERS.length]; state.passCursor++;
+    var pay = PAYMENTS[state.payCursor % PAYMENTS.length]; state.payCursor++;
+    state.offer = {
+      type: type, dest: dest.name, fare: dest.fare,
+      passenger: passenger.name, room: passenger.room, pay: pay,
+      pickup: type === "res" ? "Hoy · " + timePlus(45) : "Ahora · " + nowTime()
+    };
+    state.status = "oferta";
+
+    var isRes = type === "res";
+    $("offerType").className = "offer-type " + (isRes ? "res" : "normal");
+    $("offerType").querySelector("use").setAttribute("href", isRes ? "#i-cal" : "#i-bolt");
+    $("offerTypeText").textContent = isRes ? "Reservación" : "Servicio normal";
+    $("offerDest").textContent = dest.name;
+    $("offerFrom").textContent = isRes
+      ? "Recogida programada en el lobby principal"
+      : "Recogida: lobby principal, ahora";
+    $("offerPassenger").textContent = passenger.name;
+    $("offerRoom").textContent = "Hab. " + passenger.room;
+    $("offerPickup").textContent = state.offer.pickup;
+    $("offerPay").textContent = pay.label;
+    $("offerPayIcon").querySelector("use").setAttribute("href", "#" + pay.icon);
+    $("bdFare").textContent = money(dest.fare, true);
+    $("offerWarn").textContent =
+      "Tienes 3 minutos para aceptar. Si rechazas o vence el tiempo, pasas al final de la lista de " +
+      listLabel(type) + " (posición #" + listOf(type).length + ") y la oferta sigue con el siguiente chofer. " +
+      "Si aceptas, sales temporalmente de la lista de " + listLabel(otherOf(type)) + " hasta terminar.";
+
+    $("overlay").classList.add("on");
+    document.body.style.overflow = "hidden";
+    renderAll();
+
+    offerEndsAt = Date.now() + 180000;
+    tickOffer();
+    clearInterval(offerTimer);
+    offerTimer = setInterval(tickOffer, 200);
+    if(navigator.vibrate) navigator.vibrate([120, 60, 120]);
+  }
+
+  function tickOffer(){
+    var left = Math.max(0, offerEndsAt - Date.now());
+    var secs = Math.ceil(left / 1000);
+    var label = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+    $("ringTime").textContent = label;
+    var frac = left / 180000;
+    $("ringFg").style.strokeDashoffset = String(207.3 * (1 - frac));
+    var low = left <= 30000;
+    $("ringFg").classList.toggle("low", low);
+    $("ringTime").classList.toggle("low", low);
+    if(left <= 0) expireOffer();
+  }
+
+  function closeOffer(){
+    clearInterval(offerTimer);
+    $("overlay").classList.remove("on");
+    document.body.style.overflow = "";
+    state.offer = null;
+  }
+
+  function moveMeToEnd(type){
+    var list = listOf(type);
+    var idx = list.indexOf(ME);
+    if(idx >= 0){ list.splice(idx, 1); list.push(ME); }
+    return list.length; // new 1-based position
+  }
+
+  function rejectOffer(expired){
+    if(!state.offer) return;
+    var type = state.offer.type;
+    var dest = state.offer.dest;
+    closeOffer();
+    state.status = "disponible";
+    var newPos = moveMeToEnd(type);
+    renderAll();
+    flash($(type === "res" ? "posRes" : "posNormal"));
+    toast(expired
+      ? "Tiempo vencido en <b>" + dest + "</b>. Pasaste al final de " + listLabel(type) + ": ahora eres el <b>#" + newPos + "</b>."
+      : "Rechazaste <b>" + dest + "</b>. Pasaste al final de " + listLabel(type) + ": ahora eres el <b>#" + newPos + "</b>.");
+    document.getElementById("listas").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+  function expireOffer(){ rejectOffer(true); }
+
+  function acceptOffer(){
+    if(!state.offer) return;
+    var o = state.offer;
+    closeOffer();
+    state.active = {
+      type: o.type, dest: o.dest, fare: o.fare, passenger: o.passenger,
+      room: o.room, pay: o.pay, pickup: o.pickup, stage: 0, startedAt: Date.now()
+    };
+    state.status = o.type === "res" ? "en_reservacion" : "en_servicio";
+    // leave the other list temporarily
+    var other = listOf(otherOf(o.type));
+    var idx = other.indexOf(ME);
+    if(idx >= 0) other.splice(idx, 1);
+    renderActive();
+    renderAll();
+    flash($(o.type === "res" ? "posNormal" : "posRes"));
+    toast("Servicio aceptado: <b>" + o.dest + "</b>. Saliste temporalmente de la lista de " +
+      listLabel(otherOf(o.type)) + " hasta terminar.");
+    $("activeCard").scrollIntoView({behavior:"smooth", block:"center"});
+  }
+
+  /* ---------- active service ---------- */
+  var STAGE_BTNS = [
+    "Pasajero a bordo",
+    "Llegué al destino",
+    "Finalizar servicio"
+  ];
+  function renderActive(){
+    var a = state.active;
+    $("activeCard").hidden = !a;
+    $("simCard").style.display = a ? "none" : "";
+    if(!a){ clearInterval(elapsedTimer); return; }
+    $("activeType").textContent = a.type === "res" ? "En reservación" : "En servicio";
+    $("activeDest").textContent = a.dest;
+    $("activeMeta").textContent = a.passenger + " · Hab. " + a.room + " · Recogida " + a.pickup;
+    document.querySelectorAll("#steps .step").forEach(function(el, i){
+      el.className = "step" + (i < a.stage ? " done" : (i === a.stage ? " now" : ""));
+    });
+    $("activePayIcon").querySelector("use").setAttribute("href", "#" + a.pay.icon);
+    var payText;
+    if(a.pay.id === "efectivo") payText = "Cobrar <b>" + money(a.fare) + "</b> en efectivo al pasajero.";
+    else if(a.pay.id === "tarjeta") payText = "Cobrar <b>" + money(a.fare) + "</b> con tarjeta en terminal.";
+    else payText = "Cargo de <b>" + money(a.fare) + "</b> a la habitación " + a.room + ".";
+    $("activePayNote").innerHTML = payText;
+    $("stageBtn").innerHTML = (a.stage === 2
+      ? '<svg><use href="#i-flag"/></svg>' : '<svg><use href="#i-check"/></svg>') + STAGE_BTNS[a.stage];
+    $("activeConsequence").textContent =
+      "Al finalizar: pasas al final de la lista de " + listLabel(a.type) +
+      " y reingresas al final de la lista de " + listLabel(otherOf(a.type)) + ".";
+    clearInterval(elapsedTimer);
+    var tick = function(){
+      var s = Math.floor((Date.now() - a.startedAt) / 1000);
+      $("elapsed").textContent = String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+    };
+    tick();
+    elapsedTimer = setInterval(tick, 1000);
+  }
+
+  function finishService(){
+    var a = state.active;
+    if(!a) return;
+    state.history.unshift({
+      dest: a.dest, fare: a.fare, pay: a.pay.label, time: nowTime(),
+      type: a.type === "res" ? "Reservación" : "Servicio normal"
+    });
+    // end of the served list + re-enter the other list at the end
+    var servedPos = moveMeToEnd(a.type);
+    var other = listOf(otherOf(a.type));
+    if(other.indexOf(ME) === -1) other.push(ME);
+    var otherPos = other.length;
+    state.active = null;
+    state.status = "disponible";
+    renderActive();
+    renderAll();
+    flash($("posNormal")); flash($("posRes"));
+    toast("Servicio completado: <b>" + a.dest + "</b> · monto <b>" + money(a.fare) +
+      "</b>. Quedaste <b>#" + servedPos + "</b> en " + listLabel(a.type) +
+      " y <b>#" + otherPos + "</b> en " + listLabel(otherOf(a.type)) + ".");
+  }
+
+  /* ---------- availability ---------- */
+  function goOut(kind){
+    if(state.status !== "disponible") return;
+    ["normal","res"].forEach(function(type){
+      var list = listOf(type), idx = list.indexOf(ME);
+      if(idx >= 0) list.splice(idx, 1);
+    });
+    state.status = kind;
+    renderAll();
+    toast(kind === "fuera_hotel"
+      ? "Marcado <b>fuera del hotel</b>. Saliste de ambas listas."
+      : "Marcado <b>fuera de turno</b>. Saliste de ambas listas.");
+  }
+  function comeBack(){
+    ["normal","res"].forEach(function(type){
+      var list = listOf(type);
+      if(list.indexOf(ME) === -1) list.push(ME);
+    });
+    var wasShift = state.status === "fuera_turno";
+    state.status = "disponible";
+    renderAll();
+    flash($("posNormal")); flash($("posRes"));
+    toast((wasShift ? "Turno iniciado" : "Regreso registrado") +
+      " con QR · " + nowTime() + ". Entraste al final de ambas listas: <b>#" +
+      state.normal.length + "</b> en servicios normales y <b>#" + state.res.length + "</b> en reservaciones.");
+  }
+
+  /* ---------- wiring ---------- */
+  $("simNormal").addEventListener("click", function(){ simulateOffer("normal"); });
+  $("simRes").addEventListener("click", function(){ simulateOffer("res"); });
+  $("btnAccept").addEventListener("click", acceptOffer);
+  $("btnReject").addEventListener("click", function(){ rejectOffer(false); });
+  $("btnExpireDemo").addEventListener("click", expireOffer);
+  $("stageBtn").addEventListener("click", function(){
+    if(!state.active) return;
+    if(state.active.stage < 2){ state.active.stage++; renderActive(); }
+    else finishService();
+  });
+  $("btnOutHotel").addEventListener("click", function(){ goOut("fuera_hotel"); });
+  $("btnOutShift").addEventListener("click", function(){ goOut("fuera_turno"); });
+  $("btnReturn").addEventListener("click", comeBack);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && state.offer) rejectOffer(false);
+  });
+
+  /* clock + nav highlight */
+  function tickClock(){ $("clock").textContent = nowTime(); }
+  tickClock(); setInterval(tickClock, 15000);
+  var navLinks = document.querySelectorAll(".bottomnav a");
+  navLinks.forEach(function(a){
+    a.addEventListener("click", function(){
+      navLinks.forEach(function(x){ x.classList.remove("active"); });
+      a.classList.add("active");
+    });
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
