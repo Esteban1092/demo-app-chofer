@@ -314,6 +314,22 @@
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#06231c">
+<style id="camino-real-fluido">
+html{-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+::selection{background:rgba(198,161,91,.45);color:inherit}
+button,a,[role="button"],nav,header{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button:focus,a:focus,[role="button"]:focus{outline:none}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px solid rgba(198,161,91,.85);outline-offset:2px}
+nav,header,[class*="nav" i],[class*="barra" i],[class*="menu" i]{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior:contain}
+nav::-webkit-scrollbar,header::-webkit-scrollbar,[class*="nav" i]::-webkit-scrollbar,[class*="barra" i]::-webkit-scrollbar,[class*="menu" i]::-webkit-scrollbar{display:none;width:0;height:0}
+nav a,nav button,header a,header button,[class*="nav" i] a,[class*="nav" i] button{transition:transform .18s ease,background-color .18s ease,color .18s ease,opacity .18s ease,border-color .18s ease}
+nav a:active,nav button:active,header a:active,header button:active,[class*="nav" i] a:active,[class*="nav" i] button:active{transform:scale(.97)}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+#push-avisos{-webkit-tap-highlight-color:transparent;outline:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}nav a,nav button,header a,header button{transition:none}}
+</style>
 </head>
 <body>
 
@@ -445,7 +461,7 @@
             <br><button class="btn btn-amber" id="btnAvisoOk" type="button"><svg><use href="#i-qr"/></svg>Entendido, voy a escanear</button>
           </div>
           <div class="msg" id="msgPanel" role="alert" style="margin:0 0 14px"></div>
-          <button class="btn btn-green" type="button" id="btnEstoyEnServicio" style="margin:10px 0;width:100%">Estoy en servicio</button><div id="servicios"></div>
+          <div id="servicios"></div>
         </section>
 
         <section class="card" aria-label="Historial de servicios">
@@ -1059,14 +1075,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var abierto = !!detallesAbiertos[llave];
       var panelId = "detalles-" + llave.replace(/[^A-Za-z0-9_-]/g, "-") + "-" + indice;
 
-      var html = '<article data-tarjeta-tactil="' + esc(llave) + '" title="Toca la tarjeta para ver detalles" class="svc ' + clase + (clase === "terminado" || clase === "rechazado" ? " cerrado" : "") + '">' +
+      var html = '<article class="svc ' + clase + (clase === "terminado" || clase === "rechazado" ? " cerrado" : "") + '">' +
         '<div class="svc-top"><span class="badge ' + clase + '"><span class="dot"></span>' + ETIQUETA[clase] + "</span>" +
         (tipo ? '<span class="tipo-badge ' + tipo.clave + '"><svg><use href="#' + tipo.icono + '"/></svg>' + esc(tipo.etiqueta) + "</span>" : "") +
         (pago
           ? '<span class="pay-badge ' + pago.clave + '"><svg><use href="#' + pago.icono + '"/></svg>' + esc(pago.etiqueta) + "</span>"
           : '<span class="pay-badge sin"><svg><use href="#i-cash"/></svg>Pago sin especificar</span>') +
         (hora ? '<span class="svc-hora">' + esc(hora) + "</span>" : "") + "</div>" +
-        '<div class="svc-dest">' + esc(destino) + "</div>" + (pasajero ? '<div class="svc-ruta"><span>Pasajero</span><b>' + esc(pasajero) + '</b></div>' : '') +
+        '<div class="svc-dest">' + esc(destino) + "</div>" +
         (origen && origen !== destino
           ? '<div class="svc-ruta"><svg><use href="#i-route"/></svg><span>' + esc(origen) +
             '</span><span class="flecha" aria-hidden="true">→</span><b>' + esc(destino) + "</b></div>"
@@ -1161,14 +1177,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         btn.querySelector(".detalles-texto").textContent =
           abrir ? "Ocultar detalles del servicio" : "Ver detalles del servicio";
         if (panel) panel.classList.toggle("abierto", abrir);
-      });
-    });
-
-    Array.prototype.forEach.call($("servicios").querySelectorAll("[data-tarjeta-tactil]"), function(card){
-      card.style.cursor="pointer";
-      card.addEventListener("click", function(e){
-        if (e.target.closest("button,a,input,select,textarea")) return;
-        var btn=card.querySelector("[data-detalles]"); if(btn) btn.click();
       });
     });
   }
@@ -1717,21 +1725,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   reloj();
   setInterval(reloj, 15000);
-  (function(){
-    var b=document.getElementById("btnEstoyEnServicio"); if(!b) return;
-    b.addEventListener("click", function(){
-      if(!sesion){ toast("Entra con tu folio y PIN primero."); return; }
-      b.disabled=true; b.textContent="Avisando a la tablet…";
-      llamar("chofer_estado",{p_chofer:sesion.chofer,p_pin:sesion.pin,p_estado:"en_servicio"}).then(function(res){
-        if(res && res.ok===false) throw new Error(res.estado||res.error||"error");
-        b.textContent="Estoy en servicio ✓ ya en la tablet";
-        toast("<b>Estoy en servicio.</b> Ya se refleja en la tablet y en el rol al instante.");
-        cargar();
-        setTimeout(function(){ b.disabled=false; b.textContent="Estoy en servicio"; },4000);
-      }).catch(function(e){ b.disabled=false; b.textContent="Estoy en servicio"; toast("No se pudo avisar: "+esc(e.message||e)); });
-    });
-  })();
-
 })();
 </script>
 
