@@ -180,6 +180,7 @@
   .pay-badge svg{width:15px;height:15px}
   .pay-badge.efectivo{background:rgba(47,214,124,.13);border-color:rgba(47,214,124,.45);color:#7fe7ab}
   .pay-badge.tarjeta{background:rgba(90,169,255,.13);border-color:rgba(90,169,255,.45);color:#9cc9ff}
+  .pay-badge.tarjeta.pagada{background:rgba(47,214,124,.15);border-color:rgba(47,214,124,.55);color:#7fe7ab}
   .pay-badge.transferencia{background:rgba(183,140,255,.14);border-color:rgba(183,140,255,.5);color:#cdb2ff}
   .pay-badge.habitacion{background:rgba(255,176,32,.14);border-color:rgba(255,176,32,.5);color:var(--amber)}
   .pay-badge.sin{color:var(--muted);border-style:dashed}
@@ -796,8 +797,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (e.indexOf("habitacion") >= 0)
       return { clave:"habitacion", etiqueta:"Cargo a habitación", icono:"i-door" };
     if (e.indexOf("tarjeta") >= 0 || e.indexOf("credito") >= 0 ||
-        e.indexOf("debito") >= 0 || e === "card")
-      return { clave:"tarjeta", etiqueta:"Tarjeta", icono:"i-card" };
+        e.indexOf("debito") >= 0 || e === "card"){
+      var estadoPago = normaliza(textoDe(primero(svc, ["pago_estado","estado_pago","payment_status"])) || "");
+      if (estadoPago === "pagado" || estadoPago === "paid" || estadoPago === "succeeded")
+        return { clave:"tarjeta pagada", etiqueta:"Tarjeta · Pagado en línea", icono:"i-card",
+          detalle:"Pagado en línea con tarjeta — no cobrar al cliente" };
+      return { clave:"tarjeta", etiqueta:"Tarjeta", icono:"i-card",
+        detalle:"Tarjeta — sin pago en línea registrado" };
+    }
     if (e.indexOf("transfer") >= 0 || e.indexOf("spei") >= 0)
       return { clave:"transferencia", etiqueta:"Transferencia", icono:"i-transfer" };
     if (e.indexOf("efectivo") >= 0 || e === "cash")
@@ -1140,6 +1147,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         campo("i-flag","Vuelo",vuelo) +
         campo("i-flag","Evento",esEvento ? "Sí, tarifa de evento" : null) +
         campo(pago ? pago.icono : "i-cash","Método de pago",pago ? pago.etiqueta : "Sin especificar") +
+        campo("i-card","Estado del pago",pago && pago.detalle ? pago.detalle : null) +
         campo("i-cash","Tarifa",tarifa) +
         campo("i-user","Asignado por",asignadoPor) +
         campo("i-id","Folio del servicio",folioSvc) +
