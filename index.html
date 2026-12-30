@@ -4,7 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<link rel="icon" href="data:," />
+<link rel="icon" type="image/png" sizes="512x512" href="https://esteban1092.github.io/demo-app-chofer/icon-512.png" />
+<link rel="apple-touch-icon" href="https://esteban1092.github.io/demo-app-chofer/icon-512.png" />
 <title>App del Chofer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1829,13 +1830,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         return api('push_probar', { p_endpoint: suscripcion.endpoint }).then(function (r) {
           if (!r || !r.ok) return registro.showNotification('Avisos activados', {
             body: 'Asi le llegaran los avisos de Camino Real.', tag: 'avisos-activados',
-            icon: 'icon-512.png', badge: 'icon-512.png', vibrate: [200, 100, 200],
+            icon: 'https://esteban1092.github.io/demo-app-chofer/icon-512.png', badge: 'https://esteban1092.github.io/demo-app-chofer/icon-512.png', vibrate: [200, 100, 200],
             requireInteraction: true, lang: 'es-MX' });
           return r;
         }).catch(function () {
           return registro.showNotification('Avisos activados', {
             body: 'Asi le llegaran los avisos de Camino Real.', tag: 'avisos-activados',
-            icon: 'icon-512.png', badge: 'icon-512.png', vibrate: [200, 100, 200],
+            icon: 'https://esteban1092.github.io/demo-app-chofer/icon-512.png', badge: 'https://esteban1092.github.io/demo-app-chofer/icon-512.png', vibrate: [200, 100, 200],
             requireInteraction: true, lang: 'es-MX' });
         });
       }

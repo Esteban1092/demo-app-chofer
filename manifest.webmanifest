@@ -8,16 +8,17 @@
   "theme_color": "#06231c",
   "icons": [
     {
-      "src": "icon-512.png",
+      "src": "https://esteban1092.github.io/demo-app-chofer/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "https://esteban1092.github.io/demo-app-chofer/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "https://esteban1092.github.io/demo-app-chofer/"
 }

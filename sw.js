@@ -8,8 +8,8 @@ self.addEventListener('push', (e) => {
   const titulo = d.titulo || 'Camino Real';
   e.waitUntil(self.registration.showNotification(titulo, {
     body: d.cuerpo || '',
-    icon: 'icon-512.png',
-    badge: 'icon-512.png',
+    icon: 'https://esteban1092.github.io/demo-app-chofer/icon-512.png',
+    badge: 'https://esteban1092.github.io/demo-app-chofer/icon-512.png',
     tag: d.tag || 'camino-real',
     renotify: true,
     vibrate: [200, 100, 200, 100, 200],
