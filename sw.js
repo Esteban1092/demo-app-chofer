@@ -12,7 +12,13 @@ self.addEventListener('push', (e) => {
     badge: 'icon-512.png',
     tag: d.tag || 'camino-real',
     renotify: true,
-    vibrate: [120, 60, 120],
+    vibrate: [200, 100, 200, 100, 200],
+    requireInteraction: true,
+    silent: false,
+    timestamp: Date.now(),
+    lang: 'es-MX',
+    dir: 'ltr',
+    actions: [{ action: 'abrir', title: 'Abrir servicio' }],
     data: { url: d.url || self.registration.scope },
   }));
 });
