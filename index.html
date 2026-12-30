@@ -1782,7 +1782,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         ['p_clave','p_chofer','p_pin','p_nombre','p_rol'].forEach(function (k) {
           if (b[k]) identidad[k] = b[k];
         });
-        if (JSON.stringify(identidad) !== antes && Notification.permission === 'granted')
+        if (JSON.stringify(identidad) !== antes && Notification.permission === 'granted' && localStorage.getItem('avisos_desactivados') !== '1')
           setTimeout(function () { suscribir(false); }, 600);
       }
     } catch (e) {}
@@ -1802,6 +1802,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       estado === 'bloqueado' ? 'Avisos bloqueados' : 'Activar avisos';
     b.style.opacity = estado === 'bloqueado' ? '.55' : '1';
     b.dataset.estado = estado;
+    b.setAttribute('aria-pressed', estado === 'activo' ? 'true' : 'false');
+    b.title = estado === 'activo' ? 'Toque para desactivar los avisos' : 'Toque para activar los avisos';
   }
   function suscribir(probar) {
     if (ocupado || !registro) return Promise.resolve(false);
@@ -1822,8 +1824,36 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }).then(function (d) {
       ocupado = false;
       pintar(d && d.ok ? 'activo' : 'inactivo');
-      if (probar && suscripcion) return api('push_probar', { p_endpoint: suscripcion.endpoint });
+      if (d && d.ok) localStorage.removeItem('avisos_desactivados');
+      if (probar && d && d.ok && suscripcion) {
+        return api('push_probar', { p_endpoint: suscripcion.endpoint }).then(function (r) {
+          if (!r || !r.ok) return registro.showNotification('Avisos activados', {
+            body: 'Asi le llegaran los avisos de Camino Real.', tag: 'avisos-activados',
+            icon: 'icon-512.png', badge: 'icon-512.png', vibrate: [200, 100, 200],
+            requireInteraction: true, lang: 'es-MX' });
+          return r;
+        }).catch(function () {
+          return registro.showNotification('Avisos activados', {
+            body: 'Asi le llegaran los avisos de Camino Real.', tag: 'avisos-activados',
+            icon: 'icon-512.png', badge: 'icon-512.png', vibrate: [200, 100, 200],
+            requireInteraction: true, lang: 'es-MX' });
+        });
+      }
       return d;
+    }).catch(function () { ocupado = false; pintar('inactivo'); return false; });
+  }
+  function desactivar() {
+    if (ocupado || !registro) return Promise.resolve(false);
+    ocupado = true;
+    localStorage.setItem('avisos_desactivados', '1');
+    return registro.pushManager.getSubscription().then(function (s) {
+      var endpoint = s ? s.endpoint : (suscripcion && suscripcion.endpoint);
+      var quitar = s ? s.unsubscribe() : Promise.resolve(true);
+      return quitar.then(function () {
+        if (endpoint) return api('push_desuscribir', { p_endpoint: endpoint });
+      });
+    }).then(function () {
+      ocupado = false; suscripcion = null; pintar('inactivo'); return true;
     }).catch(function () { ocupado = false; pintar('inactivo'); return false; });
   }
   function boton() {
@@ -1846,7 +1876,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         alert('Los avisos estan bloqueados para esta pagina. Activelos en los ajustes del navegador.');
         return;
       }
-      if (b.dataset.estado === 'activo') { suscribir(true); return; }
+      if (b.dataset.estado === 'activo') { desactivar(); return; }
       Notification.requestPermission().then(function (p) {
         if (p === 'granted') suscribir(true); else pintar('bloqueado');
       });
@@ -1859,7 +1889,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     navigator.serviceWorker.register('sw.js').then(function (r) {
       registro = r;
       boton();
-      if ('Notification' in window && Notification.permission === 'granted') suscribir(false);
+      if ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem('avisos_desactivados') !== '1') suscribir(false);
     }).catch(function () {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
